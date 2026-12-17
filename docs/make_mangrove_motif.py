@@ -15,6 +15,14 @@ INK = "#1F2933"
 SAGE = "#A9C0A6"
 SAGE_DARK = "#7E9C7C"
 
+# Pengali opasitas global (diatur via --strength). 1.0 = versi asli paling pudar.
+STRENGTH = 1.0
+
+
+def op(base):
+    """Opasitas akhir, dijepit ke [0, 1] agar tidak melebihi batas SVG."""
+    return min(1.0, base * STRENGTH)
+
 
 def water_drop(rng, x, y, w, h, color=SAGE, opacity=0.30):
     """Genangan cat air tak beraturan (beberapa elips bertumpuk + tepi bergelombang)."""
@@ -24,7 +32,7 @@ def water_drop(rng, x, y, w, h, color=SAGE, opacity=0.30):
         rw, rh = w * rng.uniform(0.92, 1.05), h * rng.uniform(0.9, 1.04)
         parts.append(
             f'<ellipse cx="{x + dx:.1f}" cy="{y + dy:.1f}" rx="{rw / 2:.1f}" ry="{rh / 2:.1f}" '
-            f'fill="{color}" opacity="{opacity * rng.uniform(0.7, 1.0):.2f}"/>'
+            f'fill="{color}" opacity="{op(opacity * rng.uniform(0.7, 1.0)):.2f}"/>'
         )
     return parts
 
@@ -39,7 +47,7 @@ def prop_root(rng, x, y, length, lean):
         f'{ex:.1f} {ey:.1f}'
     )
     return (f'<path d="{path}" fill="none" stroke="{INK}" stroke-width="{rng.uniform(0.9, 1.5):.2f}" '
-            f'stroke-linecap="round" opacity="{rng.uniform(0.55, 0.85):.2f}"/>')
+            f'stroke-linecap="round" opacity="{op(rng.uniform(0.55, 0.85)):.2f}"/>')
 
 
 def mangrove(rng, x, ground, scale, density=1.0):
@@ -61,7 +69,7 @@ def mangrove(rng, x, ground, scale, density=1.0):
             f'<path d="M {sx:.1f} {sy:.1f} Q {(sx + ex) / 2:.1f} {sy + (ey - sy) * 0.55:.1f} '
             f'{ex:.1f} {ey:.1f}" fill="none" stroke="{INK}" '
             f'stroke-width="{rng.uniform(0.8, 1.3):.2f}" stroke-linecap="round" '
-            f'opacity="{rng.uniform(0.55, 0.8):.2f}"/>'
+            f'opacity="{op(rng.uniform(0.55, 0.8)):.2f}"/>'
         )
 
     # batang + percabangan
@@ -100,7 +108,7 @@ def mangrove(rng, x, ground, scale, density=1.0):
                 pts.append(f"{ox + math.cos(a) * rad:.1f},{oy + math.sin(a) * rad * 0.8:.1f}")
             out.append(
                 f'<polygon points="{" ".join(pts)}" fill="none" stroke="{INK}" '
-                f'stroke-width="{rng.uniform(0.6, 0.9):.2f}" opacity="{rng.uniform(0.45, 0.75):.2f}"/>'
+                f'stroke-width="{rng.uniform(0.6, 0.9):.2f}" opacity="{op(rng.uniform(0.45, 0.75)):.2f}"/>'
             )
     # daun lepas (sedikit, hanya dekat kanopi)
     for _ in range(int(5 * density)):
@@ -110,13 +118,13 @@ def mangrove(rng, x, ground, scale, density=1.0):
         rot = rng.uniform(0, 180)
         out.append(
             f'<ellipse cx="{lx:.1f}" cy="{ly:.1f}" rx="{w_:.1f}" ry="{h_:.1f}" fill="{INK}" '
-            f'opacity="{rng.uniform(0.25, 0.5):.2f}" transform="rotate({rot:.0f} {lx:.1f} {ly:.1f})"/>'
+            f'opacity="{op(rng.uniform(0.25, 0.5)):.2f}" transform="rotate({rot:.0f} {lx:.1f} {ly:.1f})"/>'
         )
     # garis tanah
     out.append(
         f'<path d="M {x - h * 0.42:.1f} {ground:.1f} Q {x:.1f} {ground - rng.uniform(1, 3):.1f} '
         f'{x + h * 0.42:.1f} {ground:.1f}" fill="none" stroke="{INK}" '
-        f'stroke-width="0.8" opacity="0.45" stroke-linecap="round"/>'
+        f'stroke-width="0.8" opacity="{op(0.45):.2f}" stroke-linecap="round"/>'
     )
     return out
 
@@ -129,7 +137,7 @@ def birds(rng, x, y, scale):
         out.append(
             f'<path d="M {bx - s:.1f} {by:.1f} Q {bx - s / 2:.1f} {by - s * 0.6:.1f} {bx:.1f} {by:.1f} '
             f'Q {bx + s / 2:.1f} {by - s * 0.6:.1f} {bx + s:.1f} {by:.1f}" fill="none" '
-            f'stroke="{INK}" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>'
+            f'stroke="{INK}" stroke-width="0.9" opacity="{op(0.45):.2f}" stroke-linecap="round"/>'
         )
     return out
 
@@ -158,7 +166,10 @@ if __name__ == "__main__":
     ap.add_argument("--corner", action="store_true")
     ap.add_argument("--band", action="store_true")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--strength", type=float, default=1.0,
+                    help="Pengali opasitas tinta/wash; >1 lebih tegas, <1 lebih pudar")
     a = ap.parse_args()
+    globals()["STRENGTH"] = a.strength
     mode = "corner" if a.corner else ("band" if a.band else "corner")
     open(a.out, "w").write(build(mode))
-    print("wrote", a.out, mode)
+    print("wrote", a.out, mode, "strength", STRENGTH)

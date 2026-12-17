@@ -159,6 +159,14 @@ def new_slide(eyebrow=None, title=None, motif=None):
     return s
 
 
+def motif_band(slide, w=8.0, right=0.75, bottom=0.15):
+    """Deretan mangrove rendah di tepi bawah slide (proporsi asli 1400x180)."""
+    h = w * 180 / 1400
+    slide.shapes.add_picture(os.path.join(BASE, "docs", "motif_band.png"),
+                             Inches(13.333 - right - w), Inches(7.5 - bottom - h),
+                             width=Inches(w))
+
+
 svm, mnb, cm = METRICS["svm"], METRICS["mnb"], METRICS["confusion_matrix"]
 
 # 1 ------------------------------------------------------------------ Judul
@@ -177,6 +185,7 @@ txbox(s, 0.9, 4.45, 7.5, 1.2,
 txbox(s, 0.9, 5.6, 7.5, 0.4, "Program Studi Computer Science · BINUS University · 2026", size=13, color=MUTED)
 txbox(s, 7.6, 4.45, 4.9, 0.4, "Methods · Results · Discussion · Conclusion", size=12, color=MUTED,
       align=PP_ALIGN.RIGHT)
+motif_band(s, w=8.2, bottom=0.12)
 notes(s, "Perkenalkan tim dan satu kalimat inti: sistem memantau berita mangrove lalu mengklasifikasikannya.")
 
 # 2 ------------------------------------------------------------------ Masalah
@@ -377,7 +386,8 @@ bullets(s, 0.9, 3.35, 11.0, 2.2, [
     ("Source code: ", "github.com/pikrieuy/mangrovewatch-ai"),
     ("Dokumentasi: ", "Laporan proyek, Form of Contributorship, AI Use Declaration"),
 ], size=15, gap=12)
-txbox(s, 0.9, 6.2, 11.0, 0.4, "Pertanyaan dan diskusi dipersilakan.", size=13, color=MUTED)
+txbox(s, 0.9, 5.75, 11.0, 0.4, "Pertanyaan dan diskusi dipersilakan.", size=13, color=MUTED)
+motif_band(s, w=8.2, bottom=0.12)
 
 out = os.path.join(BASE, "docs", "MangroveWatch_Methods_Results_Discussion.pptx")
 prs.save(out)
