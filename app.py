@@ -18,8 +18,8 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Motif mangrove (header) sebagai latar kartu judul
-_MOTIF_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "motif_header.png")
+# Motif mangrove (pager/kebun rapat) sebagai latar kartu judul
+_MOTIF_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "motif_fence.png")
 with open(_MOTIF_PATH, "rb") as _f:
     MOTIF_BAND_B64 = base64.b64encode(_f.read()).decode("ascii")
 
@@ -30,12 +30,12 @@ st.markdown(
     .block-container {{ padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1200px; }}
     .mw-header {{
         background: #FFFFFF url("data:image/png;base64,{MOTIF_BAND_B64}") no-repeat right bottom;
-        background-size: 58% auto;
+        background-size: 100% auto;
         border: 1px solid #CBD5E1;
         border-radius: 6px;
-        padding: 1.1rem 1.4rem 3.0rem 1.4rem;
+        padding: 1.1rem 1.4rem 3.4rem 1.4rem;
         margin-bottom: 1.1rem;
-        min-height: 190px;
+        min-height: 265px;
     }}
     .mw-title {{ font-size: 1.65rem; font-weight: 700; color: #0F172A; margin: 0 0 0.25rem 0; }}
     .mw-sub {{ font-size: 0.95rem; color: #475569; margin: 0 0 0.55rem 0; max-width: 78%; }}

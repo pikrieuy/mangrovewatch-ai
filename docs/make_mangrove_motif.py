@@ -158,6 +158,22 @@ def build(mode):
         while x < W - 70:
             body += mangrove(rng, x, 250, rng.uniform(0.85, 1.25), density=0.9)
             x += rng.uniform(150, 210)
+    elif mode == "fence":
+        # Pager/kebun mangrove: pohon rapat saling menempel, garis tanah menyambung.
+        # Canvas lebar & pipih supaya bisa dipasang full-width tanpa menutupi teks.
+        W, H = 1600, 150
+        ground = 142
+        # garis tanah menerus dulu, supaya pohon-pohon terlihat berdiri di satu bidang
+        body.append(
+            f'<path d="M 6 {ground} Q {W / 2:.0f} {ground - 3} {W - 6} {ground}" fill="none" '
+            f'stroke="{INK}" stroke-width="0.9" opacity="{op(0.5):.2f}" stroke-linecap="round"/>'
+        )
+        x = 14
+        while x < W - 14:
+            # tinggi hampir seragam (pager), variasi kecil supaya tetap hidup
+            s = 0.62 + rng.uniform(-0.07, 0.07)
+            body += mangrove(rng, x, ground, s, density=0.6)
+            x += rng.uniform(20, 27)
     else:
         W, H = 1400, 180
         body += birds(rng, 1050, 55, 1.0)
@@ -174,11 +190,13 @@ if __name__ == "__main__":
     ap.add_argument("--corner", action="store_true")
     ap.add_argument("--band", action="store_true")
     ap.add_argument("--header", action="store_true")
+    ap.add_argument("--fence", action="store_true")
     ap.add_argument("--out", required=True)
     ap.add_argument("--strength", type=float, default=1.0,
                     help="Pengali opasitas tinta/wash; >1 lebih tegas, <1 lebih pudar")
     a = ap.parse_args()
     globals()["STRENGTH"] = a.strength
-    mode = "corner" if a.corner else ("band" if a.band else ("header" if a.header else "corner"))
+    mode = ("corner" if a.corner else "band" if a.band else
+            "header" if a.header else "fence" if a.fence else "corner")
     open(a.out, "w").write(build(mode))
     print("wrote", a.out, mode, "strength", STRENGTH)
