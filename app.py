@@ -29,17 +29,37 @@ st.markdown(
     <style>
     .block-container {{ padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1200px; }}
     .mw-header {{
-        background: #FFFFFF url("data:image/png;base64,{MOTIF_BAND_B64}") no-repeat right bottom;
+        background: #FFFFFF url("data:image/png;base64,{MOTIF_BAND_B64}") no-repeat center bottom;
         background-size: 100% auto;
         border: 1px solid #CBD5E1;
         border-radius: 6px;
-        padding: 1.1rem 1.4rem 3.4rem 1.4rem;
+        padding: 1.1rem 1.4rem 6.2rem 1.4rem;
         margin-bottom: 1.1rem;
-        min-height: 265px;
+        min-height: 230px;
+        position: relative;
+    }}
+    .mw-header::after {{
+        content: "";
+        position: absolute;
+        left: 14px; right: 14px; top: 10px; bottom: 10px;
+        border: 1px solid rgba(203, 213, 225, 0.55);
+        border-radius: 3px;
+        pointer-events: none;
     }}
     .mw-title {{ font-size: 1.65rem; font-weight: 700; color: #0F172A; margin: 0 0 0.25rem 0; }}
     .mw-sub {{ font-size: 0.95rem; color: #475569; margin: 0 0 0.55rem 0; max-width: 78%; }}
-    .mw-meta {{ font-size: 0.82rem; color: #64748B; margin: 0; max-width: 78%; }}
+    .mw-meta {{ font-size: 0.82rem; color: #64748B; margin: 0; max-width: 82%; }}
+    .mw-footer {{
+        margin-top: 1.6rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #E2E8F0;
+        font-size: 0.78rem;
+        color: #64748B;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+    }}
+    .mw-footer span.mw-leaf {{ color: #1B4332; }}
     .kpi-card {{
         background: #FFFFFF;
         border: 1px solid #CBD5E1;
@@ -463,3 +483,14 @@ with tab4:
 
             with st.expander("Lihat Hasil Preprocessing & Stemming PySastrawi"):
                 st.code(cleaned, language="text")
+
+# Footer halaman
+st.markdown(
+    """
+    <div class="mw-footer">
+        <span><span class="mw-leaf">MangroveWatch Indonesia</span> · AoL Artificial Intelligence · BINUS University</span>
+        <span>Sumber berita: Antara News &amp; Detik.com · Label otomatis berbasis aturan kata kunci</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
