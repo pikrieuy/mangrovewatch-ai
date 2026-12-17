@@ -46,7 +46,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-BASE_DIR = "/root/projects/mangrovewatch"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "data", "labeled_news.csv")
 MODEL_PATH = os.path.join(BASE_DIR, "models", "mangrove_pipeline.pkl")
 METRICS_PATH = os.path.join(BASE_DIR, "models", "metrics.json")
@@ -143,7 +143,7 @@ with tab1:
     col_l, col_r = st.columns([1.35, 1])
     with col_l:
         st.subheader("Sebaran Wilayah yang Disebut dalam Berita")
-        st.caption("Pin menunjukkan perkiraan pusat wilayah yang disebut di artikel, bukan koordinat hutan mangrove yang terverifikasi. Pilih pin untuk melihat berita terkait.")
+        st.caption("Pin menunjukkan perkiraan pusat wilayah yang disebut di judul/ringkasan artikel (badan teks hanya cadangan), bukan koordinat hutan mangrove yang terverifikasi. Pilih pin untuk melihat berita terkait.")
         region_coords = {
             "Aceh": (4.6951, 96.7494), "Sumatera Utara": (2.1154, 99.5451),
             "Sumatera Barat": (-0.7399, 100.8000), "Riau": (0.2933, 101.7068),
@@ -337,7 +337,10 @@ with tab2:
         st.info(
             "Linear SVM dipilih sebagai model produksi karena mencapai **Accuracy 98,39%** "
             "(5-Fold CV **89,62%**) dan **Recall 100%** pada kelas Ancaman, sehingga tidak ada berita "
-            "kerusakan pesisir yang terlewat pada data uji."
+            "kerusakan pesisir yang terlewat pada data uji.\n\n"
+            "**Catatan metodologis:** label dataset dibuat otomatis dari aturan kata kunci, bukan anotasi "
+            "manusia. Angka ini mengukur kesesuaian model dengan aturan tersebut. Pada 10 pembagian data "
+            "acak, akurasi berkisar 87,1%–98,4% (rata-rata 92,9%), dan validasi berkelompok 91,9%."
         )
 
 with tab3:
@@ -362,8 +365,14 @@ with tab3:
             | filtered["region"].str.lower().str.contains(q, na=False)
         ]
 
-    st.caption(f"Menampilkan {len(filtered)} dari {len(df)} artikel terkurasi.")
-    view_df = filtered[["date", "portal", "region", "label_name", "title", "url"]].rename(
+    if "date_status" in filtered.columns:
+        filtered = filtered.assign(date=filtered.apply(
+            lambda r: "Tidak diketahui" if r["date_status"] == "tidak diketahui" else r["date"], axis=1
+        ))
+    st.caption(f"Menampilkan {len(filtered)} dari {len(df)} artikel terkurasi. Kategori berasal dari aturan kata kunci (bukan anotasi manusia); tanggal 'Tidak diketahui' berarti tidak ditemukan di halaman sumber.")
+    view_df = filtered[["date", "portal", "region", "label_name", "title", "url"]].copy()
+    view_df["date"] = view_df["date"].fillna("").astype(str).str.replace(r"^\s*$", "Tidak diketahui", regex=True)
+    view_df = view_df.rename(
         columns={
             "date": "Tanggal",
             "portal": "Portal",
@@ -374,7 +383,7 @@ with tab3:
         }
     )
     st.dataframe(
-        view_df,
+        view_df.rename(columns={"Klasifikasi AI": "Kategori (aturan kata kunci)"}),
         use_container_width=True,
         hide_index=True,
         height=420,

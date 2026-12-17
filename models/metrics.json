@@ -1,4 +1,6 @@
 {
+  "label_source": "otomatis dari aturan kata kunci (weak supervision), bukan anotasi manusia",
+  "accuracy_note": "akurasi mengukur kesesuaian dengan label aturan, bukan akurasi terhadap penilaian manusia",
   "total_raw_scraped": 433,
   "total_curated": 309,
   "train_size": 247,

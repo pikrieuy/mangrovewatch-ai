@@ -1,4 +1,5 @@
 import csv
+from pathlib import Path
 import os
 import re
 import time
@@ -25,7 +26,8 @@ QUERIES = [
     "rehabilitasi mangrove",
 ]
 
-OUT_CSV = "/root/projects/mangrovewatch/data/raw_news.csv"
+BASE_DIR = Path(__file__).resolve().parent.parent
+OUT_CSV = str(BASE_DIR / "data" / "raw_news.csv")
 
 
 def collect_links():
@@ -111,7 +113,11 @@ def fetch_article(portal, url):
         desc = og_desc["content"].strip() if og_desc and og_desc.get("content") else ""
 
         pub_meta = soup.find("meta", property="article:published_time")
-        pub_date = pub_meta["content"][:10] if pub_meta and pub_meta.get("content") else "2026-01-01"
+        pub_date = pub_meta["content"][:10] if pub_meta and pub_meta.get("content") else ""
+        if not pub_date:
+            # Jangan isi tanggal palsu: kosong lebih jujur daripada placeholder.
+            time_el = soup.find("time")
+            pub_date = (time_el.get("datetime", "")[:10] if time_el and time_el.get("datetime") else "")
 
         # Extract body paragraphs
         paras = []

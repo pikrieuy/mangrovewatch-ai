@@ -1,0 +1,19 @@
+{
+  "note": "Label tetap otomatis dari kata kunci; angka ini bukan akurasi terhadap penilaian manusia.",
+  "n_articles": 309,
+  "n_test_single_split": 62,
+  "group_kfold_accuracy": 91.9,
+  "group_kfold_folds": [
+    87.1,
+    93.55,
+    98.39,
+    91.94,
+    88.52
+  ],
+  "random_split_accuracy_mean": 92.9,
+  "random_split_accuracy_std": 3.16,
+  "random_split_accuracy_min": 87.1,
+  "random_split_accuracy_max": 98.39,
+  "keyword_rule_accuracy": 97.48,
+  "keyword_rule_coverage": 238
+}

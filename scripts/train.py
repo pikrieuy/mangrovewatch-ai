@@ -2,6 +2,7 @@ import json
 import os
 import pickle
 import re
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -24,23 +25,29 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
-RAW_CSV = "/root/projects/mangrovewatch/data/raw_news.csv"
-LABELED_CSV = "/root/projects/mangrovewatch/data/labeled_news.csv"
-MODELS_DIR = "/root/projects/mangrovewatch/models"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW_CSV = os.path.join(BASE_DIR, "data", "raw_news.csv")
+LABELED_CSV = os.path.join(BASE_DIR, "data", "labeled_news.csv")
+MODELS_DIR = os.path.join(BASE_DIR, "models")
 os.makedirs(MODELS_DIR, exist_ok=True)
 
 # Indonesian provinces / regions for geographic extraction
 REGIONS = [
-    "Aceh", "Sumatera Utara", "Sumatera Barat", "Riau", "Kepulauan Riau", "Jambi",
-    "Sumatera Selatan", "Bangka Belitung", "Bengkulu", "Lampung", "Banten",
-    "Jakarta", "Jawa Barat", "Jawa Tengah", "Yogyakarta", "Jawa Timur",
-    "Bali", "Nusa Tenggara Barat", "NTB", "Nusa Tenggara Timur", "NTT",
-    "Kalimantan Barat", "Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Timur",
-    "Kalimantan Utara", "Sulawesi Utara", "Sulawesi Tengah", "Sulawesi Selatan",
-    "Sulawesi Tenggara", "Gorontalo", "Sulawesi Barat", "Maluku", "Maluku Utara",
-    "Papua", "Papua Barat", "Demak", "Bekasi", "Surabaya", "Makassar", "Batam",
-    "Bintan", "Tarakan", "Balikpapan", "Semarang", "Indramayu", "Karawang", "Nusantara",
+    "Kepulauan Riau", "Sumatera Utara", "Sumatera Barat", "Sumatera Selatan", "Nusa Tenggara Barat",
+    "Nusa Tenggara Timur", "Kalimantan Barat", "Kalimantan Tengah", "Kalimantan Selatan",
+    "Kalimantan Timur", "Kalimantan Utara", "Sulawesi Utara", "Sulawesi Tengah", "Sulawesi Selatan",
+    "Sulawesi Tenggara", "Sulawesi Barat", "Jawa Barat", "Jawa Tengah", "Jawa Timur", "Maluku Utara",
+    "Papua Barat Daya", "Papua Barat", "Papua Tengah", "Papua Pegunungan", "Papua Selatan", "Papua",
+    "Bangka Belitung", "Aceh", "Riau", "Jambi", "Bengkulu", "Lampung", "Banten", "Jakarta",
+    "Yogyakarta", "Bali", "Gorontalo", "Maluku", "NTB", "NTT", "Demak", "Bekasi", "Surabaya",
+    "Makassar", "Batam", "Bintan", "Tarakan", "Balikpapan", "Semarang", "Indramayu", "Karawang",
+    "Nusantara",
 ]
+# Nama panjang harus diperiksa lebih dulu agar 'Balikpapan' tidak terbaca sebagai 'Bali'.
+REGIONS = sorted(REGIONS, key=len, reverse=True)
+
+# Wilayah yang namanya sering muncul hanya sebagai dateline kantor berita.
+DATELINE_CITIES = {"Jakarta", "Surabaya", "Semarang", "Makassar", "Denpasar", "Pekanbaru", "Bandung", "Batam"}
 
 THREAT_KW = [
     "rusak", "kerusakan", "perusakan", "penebangan", "tebang", "alih fungsi",
@@ -81,9 +88,21 @@ def preprocess_text(text):
 
 
 def extract_region(text):
+    """Ambil wilayah pertama yang disebut. Nama terpanjang diperiksa lebih dulu
+    agar 'Balikpapan' tidak terbaca sebagai 'Bali'."""
     low = str(text).lower()
     for reg in REGIONS:
-        if reg.lower() in low:
+        if re.search(r"\b" + re.escape(reg.lower()) + r"\b", low):
+            return reg
+    return "Nasional / Lainnya"
+
+
+def extract_region_priority(title, summary, text):
+    """Utamakan wilayah yang disebut di judul/ringkasan; badan teks hanya cadangan,
+    karena badan teks sering memuat dateline kantor berita."""
+    for field in (f"{title} {summary}", text):
+        reg = extract_region(field)
+        if reg != "Nasional / Lainnya":
             return reg
     return "Nasional / Lainnya"
 
@@ -105,7 +124,7 @@ def assign_ground_truth(df):
         r = row.to_dict()
         r["label"] = label
         r["label_name"] = "Ancaman / Degradasi" if label == 1 else "Restorasi / Pemulihan"
-        r["region"] = extract_region(row["text"])
+        r["region"] = extract_region_priority(row["title"], row["summary"], row["text"])
         r["model_input"] = f"{row['title']} {row['title']} {row['summary']} {str(row['text'])[:900]}"
         rows.append(r)
     return pd.DataFrame(rows)
@@ -165,7 +184,10 @@ def main():
     svm_calibrated.fit(X_train, y_train)
     y_pred_svm = svm_calibrated.predict(X_test)
 
-    # 5-fold CV on full curated dataset for LinearSVC
+    # Catatan metodologi: label dibuat otomatis dari aturan kata kunci (weak supervision),
+    # bukan anotasi manusia. Angka akurasi di bawah mengukur kesesuaian model dengan aturan itu.
+    # 5-fold CV dihitung pada seluruh dataset dengan C yang sudah dipilih dari data latih,
+    # sehingga bersifat eksploratif, bukan validasi independen.
     cv_scores = cross_val_score(grid.best_estimator_, X, y, cv=5, scoring="accuracy")
 
     def calc_metrics(yt, yp):
@@ -196,6 +218,8 @@ def main():
         pickle.dump(mnb_pipe, f)
 
     summary = {
+        "label_source": "otomatis dari aturan kata kunci (weak supervision), bukan anotasi manusia",
+        "accuracy_note": "akurasi mengukur kesesuaian dengan label aturan, bukan akurasi terhadap penilaian manusia",
         "total_raw_scraped": int(len(raw)),
         "total_curated": int(len(df)),
         "train_size": int(len(X_train)),

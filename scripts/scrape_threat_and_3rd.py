@@ -1,4 +1,5 @@
 import csv
+from pathlib import Path
 import re
 import time
 import requests
@@ -10,7 +11,8 @@ HEADERS = {
     "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8",
 }
 
-RAW_CSV = "/root/projects/mangrovewatch/data/raw_news.csv"
+BASE_DIR = Path(__file__).resolve().parent.parent
+RAW_CSV = str(BASE_DIR / "data" / "raw_news.csv")
 
 THREAT_QUERIES = [
     "rusak mangrove",
