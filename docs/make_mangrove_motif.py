@@ -150,6 +150,14 @@ def build(mode):
         body += birds(rng, 300, 90, 1.2)
         for i, (x, s) in enumerate([(120, 0.85), (230, 1.15), (330, 0.7), (410, 0.45)]):
             body += mangrove(rng, x, 280 - abs(i - 1) * 10, s, density=0.9 if i > 1 else 1.1)
+    elif mode == "header":
+        # Band rendah tapi pohon jelas terbaca: lebih sedikit pohon, skala lebih besar.
+        # Tanpa burung: di ukuran header kecil, garis burung terbaca sebagai artefak.
+        W, H = 900, 260
+        x = 30
+        while x < W - 70:
+            body += mangrove(rng, x, 250, rng.uniform(0.85, 1.25), density=0.9)
+            x += rng.uniform(150, 210)
     else:
         W, H = 1400, 180
         body += birds(rng, 1050, 55, 1.0)
@@ -165,11 +173,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--corner", action="store_true")
     ap.add_argument("--band", action="store_true")
+    ap.add_argument("--header", action="store_true")
     ap.add_argument("--out", required=True)
     ap.add_argument("--strength", type=float, default=1.0,
                     help="Pengali opasitas tinta/wash; >1 lebih tegas, <1 lebih pudar")
     a = ap.parse_args()
     globals()["STRENGTH"] = a.strength
-    mode = "corner" if a.corner else ("band" if a.band else "corner")
+    mode = "corner" if a.corner else ("band" if a.band else ("header" if a.header else "corner"))
     open(a.out, "w").write(build(mode))
     print("wrote", a.out, mode, "strength", STRENGTH)
