@@ -85,9 +85,9 @@ st.markdown(
 
     /* hero illustration: tanpa kotak, hanya gugusan mangrove */
     .mw-figure {{
-        background: transparent url("data:image/png;base64,{GROVE_B64}") no-repeat center bottom;
+        background: transparent url("data:image/png;base64,{GROVE_B64}") no-repeat center center;
         background-size: 100% auto;
-        min-height: 250px;
+        min-height: 315px;
         display: flex; align-items: flex-end; justify-content: flex-end;
         padding: 0 0.2rem 0.4rem 0;
         border: 0; border-radius: 0;

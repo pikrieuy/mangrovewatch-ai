@@ -151,7 +151,7 @@ def fence(width=2400, height=190):
             f'viewBox="0 0 {width} {height}">\n' + "\n".join(body) + "\n</svg>\n")
 
 
-def grove(width=1200, height=280):
+def grove(width=1200, height=280, tree_scale=1.0):
     """Gugusan mangrove tanpa bingkai: pohon besar, garis air, burung.
 
     Dipakai sebagai ilustrasi hero sehingga tidak ada kotak kosong.
@@ -162,8 +162,8 @@ def grove(width=1200, height=280):
     ground = water - 6
 
     # sapuan cat air tipis, ditempel ke massa kanopi
-    body += wash(rng, width * 0.30, ground - 18, width * 0.30, 40, GREEN, 0.10)
-    body += wash(rng, width * 0.64, ground - 18, width * 0.34, 44, GREEN, 0.09)
+    body += wash(rng, width * 0.30, ground - 18 * tree_scale, width * 0.30, 40 * tree_scale, GREEN, 0.10)
+    body += wash(rng, width * 0.64, ground - 18 * tree_scale, width * 0.34, 44 * tree_scale, GREEN, 0.09)
 
     # garis air + riak pendek
     body.append(
@@ -179,17 +179,26 @@ def grove(width=1200, height=280):
         )
 
     # pohon dari belakang ke depan
-    plan = [
-        (width * 0.08, 1.26, False),
-        (width * 0.23, 1.62, True),
-        (width * 0.39, 1.20, False),
-        (width * 0.54, 1.78, False),
-        (width * 0.70, 1.34, True),
-        (width * 0.86, 1.58, False),
-        (width * 0.97, 1.04, False),
-    ]
+    if width < 900:
+        plan = [
+            (width * 0.10, 1.30, False),
+            (width * 0.31, 1.66, True),
+            (width * 0.50, 1.84, False),
+            (width * 0.70, 1.40, True),
+            (width * 0.90, 1.16, False),
+        ]
+    else:
+        plan = [
+            (width * 0.08, 1.26, False),
+            (width * 0.23, 1.62, True),
+            (width * 0.39, 1.20, False),
+            (width * 0.54, 1.78, False),
+            (width * 0.70, 1.34, True),
+            (width * 0.86, 1.58, False),
+            (width * 0.97, 1.04, False),
+        ]
     for x, sc, accent in plan:
-        body += mangrove(rng, x, ground, sc, accent=accent, leaves=3)
+        body += mangrove(rng, x, ground, sc * tree_scale, accent=accent, leaves=3)
 
     # rumput pesisir pendek
     for _ in range(30):
@@ -231,8 +240,11 @@ if __name__ == "__main__":
     ap.add_argument("--fence", action="store_true")
     ap.add_argument("--frame", action="store_true")
     ap.add_argument("--grove", action="store_true")
+    ap.add_argument("--height", type=int, default=280)
+    ap.add_argument("--width", type=int, default=1200)
+    ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    svg = grove() if a.grove else (frame() if a.frame else fence())
+    svg = grove(width=a.width, height=a.height, tree_scale=a.scale) if a.grove else (frame() if a.frame else fence())
     open(a.out, "w").write(svg)
     print("wrote", a.out)
