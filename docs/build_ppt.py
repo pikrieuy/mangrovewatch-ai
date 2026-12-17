@@ -143,13 +143,19 @@ def table(slide, l, t, w, rows, col_widths, header_row=True, size=13, row_h=0.42
 N = 0
 
 
-def new_slide(eyebrow=None, title=None):
+def new_slide(eyebrow=None, title=None, motif=None):
     global N
     N += 1
     s = prs.slides.add_slide(BLANK)
     if title:
         header(s, eyebrow, title, N)
         footer(s)
+    if motif:
+        # Motif sudut: kecil, di kanan bawah, di atas footer.
+        w = motif
+        h = w * 300 / 520
+        s.shapes.add_picture(os.path.join(BASE, "docs", "motif_corner.png"),
+                             Inches(12.58 - w), Inches(6.80 - h), width=Inches(w))
     return s
 
 
@@ -191,7 +197,7 @@ table(s, 7.6, 2.35, 5.0, [
 notes(s, "Tekankan masalah nyata: informasi tersebar dan pemantauan manual tidak skalabel.")
 
 # 3 ------------------------------------------------------------------ Methods 1
-s = new_slide("Methods 01", "Ide, Pendekatan, dan Alat")
+s = new_slide("Methods 01", "Ide, Pendekatan, dan Alat", motif=3.4)
 bullets(s, 0.75, 1.95, 5.6, 4.4, [
     ("Ide. ", "Ubah berita pesisir yang berserakan menjadi sinyal pemantauan terstruktur per wilayah."),
     ("Pendekatan. ", "Supervised text classification: TF-IDF unigram-bigram, lalu Linear SVM; Multinomial Naive Bayes sebagai baseline."),
@@ -346,7 +352,7 @@ table(s, 0.75, 1.85, 11.85, [
 notes(s, "Tabel ini menjawab langsung permintaan dosen: limitations, meaning, alternative explanation.")
 
 # 12 ----------------------------------------------------------------- Conclusion
-s = new_slide("Conclusion", "Kesimpulan dan Pengembangan Lanjutan")
+s = new_slide("Conclusion", "Kesimpulan dan Pengembangan Lanjutan", motif=3.6)
 bullets(s, 0.75, 1.95, 6.2, 4.4, [
     ("Tujuan tercapai. ", "Pipeline otomatis: scraping → praproses → TF-IDF → Linear SVM → dashboard Streamlit."),
     ("Hasil terukur. ", f"Accuracy {svm['accuracy']:.2f}%, Precision {svm['precision_threat']:.2f}%, Recall {svm['recall_threat']:.2f}%, F1 {svm['f1_threat']:.2f}% pada data uji."),
@@ -375,4 +381,4 @@ txbox(s, 0.9, 6.2, 11.0, 0.4, "Pertanyaan dan diskusi dipersilakan.", size=13, c
 
 out = os.path.join(BASE, "docs", "MangroveWatch_Methods_Results_Discussion.pptx")
 prs.save(out)
-print("saved", out, len(prs.slides.__iter__.__self__._sldIdLst), "slides")
+print("saved", out, len(prs.slides._sldIdLst), "slides")
