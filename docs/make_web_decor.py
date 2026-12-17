@@ -44,31 +44,36 @@ def wash(rng, x, y, w, h, color, opacity):
 
 
 def canopy(rng, cx, cy, r, color=INK, leaves=7):
-    """Kanopi: gumpalan kontur + beberapa daun kecil, gaya goresan tangan."""
+    """Kanopi ringkas: satu siluet bergerigi halus + sedikit daun lepas."""
     out = []
-    for _ in range(leaves):
-        ox, oy = cx + rng.uniform(-r, r), cy + rng.uniform(-r * 0.7, r * 0.7)
-        rr = rng.uniform(r * 0.35, r * 0.62)
-        n = rng.randint(6, 8)
-        pts = []
-        for k in range(n):
-            a = 2 * math.pi * k / n + rng.uniform(-0.18, 0.18)
-            rad = rr * rng.uniform(0.75, 1.15)
-            pts.append(f"{ox + math.cos(a) * rad:.1f},{oy + math.sin(a) * rad * 0.78:.1f}")
-        out.append(f'<polygon points="{" ".join(pts)}" fill="none" {stroke(rng, color, 0.5, 0.85)} '
-                   f'opacity="{rng.uniform(0.5, 0.8):.2f}"/>')
+    n = rng.randint(11, 14)
+    pts = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        rad = r * (0.86 + 0.12 * math.sin(k * 2.1)) * rng.uniform(0.94, 1.06)
+        pts.append(f"{cx + math.cos(a) * rad:.1f},{cy + math.sin(a) * rad * 0.72:.1f}")
+    out.append(f'<polygon points="{" ".join(pts)}" fill="none" {stroke(rng, color, 0.7, 1.0)} '
+               f'opacity="{rng.uniform(0.6, 0.8):.2f}"/>')
+    # satu gumpalan kecil di dalam untuk volume
+    inner = []
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + 0.3
+        rad = r * 0.5 * rng.uniform(0.9, 1.1)
+        inner.append(f"{cx + math.cos(a) * rad:.1f},{cy + math.sin(a) * rad * 0.7 + r * 0.12:.1f}")
+    out.append(f'<polygon points="{" ".join(inner)}" fill="none" {stroke(rng, color, 0.4, 0.65)} '
+               f'opacity="0.45"/>')
     # daun lepas
-    for _ in range(rng.randint(3, 6)):
-        lx, ly = cx + rng.uniform(-r * 1.1, r * 1.1), cy + rng.uniform(-r, r * 0.6)
+    for _ in range(rng.randint(2, 4)):
+        lx, ly = cx + rng.uniform(-r * 0.9, r * 0.9), cy + rng.uniform(-r * 0.6, r * 0.5)
         out.append(
-            f'<ellipse cx="{lx:.1f}" cy="{ly:.1f}" rx="{rng.uniform(1.2, 2.2):.1f}" '
-            f'ry="{rng.uniform(0.6, 1.1):.1f}" fill="{color}" opacity="{rng.uniform(0.3, 0.55):.2f}" '
+            f'<ellipse cx="{lx:.1f}" cy="{ly:.1f}" rx="{rng.uniform(1.2, 2.0):.1f}" '
+            f'ry="{rng.uniform(0.6, 1.0):.1f}" fill="{color}" opacity="{rng.uniform(0.3, 0.5):.2f}" '
             f'transform="rotate({rng.uniform(0, 180):.0f} {lx:.1f} {ly:.1f})"/>'
         )
     return out
 
 
-def mangrove(rng, x, ground, s, accent=False):
+def mangrove(rng, x, ground, s, accent=False, leaves=7):
     """Satu mangrove kecil: akar tunjang menyirip, batang, kanopi, wash tipis."""
     out = []
     h = 90 * s
@@ -106,7 +111,7 @@ def mangrove(rng, x, ground, s, accent=False):
         tips.append((ex, ey))
 
     for tx, ty in tips:
-        out += canopy(rng, tx, ty - h * 0.10, h * 0.26, color)
+        out += canopy(rng, tx, ty - h * 0.10, h * 0.26, color, leaves=leaves)
 
     # garis tanah goresan
     out.append(
@@ -146,6 +151,62 @@ def fence(width=2400, height=190):
             f'viewBox="0 0 {width} {height}">\n' + "\n".join(body) + "\n</svg>\n")
 
 
+def grove(width=1200, height=280):
+    """Gugusan mangrove tanpa bingkai: pohon besar, garis air, burung.
+
+    Dipakai sebagai ilustrasi hero sehingga tidak ada kotak kosong.
+    """
+    rng = random.Random(77)
+    body = []
+    water = height - 22
+    ground = water - 6
+
+    # sapuan cat air tipis, ditempel ke massa kanopi
+    body += wash(rng, width * 0.30, ground - 18, width * 0.30, 40, GREEN, 0.10)
+    body += wash(rng, width * 0.64, ground - 18, width * 0.34, 44, GREEN, 0.09)
+
+    # garis air + riak pendek
+    body.append(
+        f'<path d="M 6 {water:.1f} Q {width * 0.3:.1f} {water - 3:.1f} {width * 0.55:.1f} {water:.1f} '
+        f'T {width - 6:.1f} {water:.1f}" fill="none" {stroke(rng, SLATE, 0.6, 1.0)} opacity="0.45"/>'
+    )
+    for _ in range(16):
+        wx = rng.uniform(20, width - 40)
+        wl = rng.uniform(14, 46)
+        body.append(
+            f'<path d="M {wx:.1f} {water + rng.uniform(3, 11):.1f} q {wl / 2:.1f} -3 {wl:.1f} 0" '
+            f'fill="none" {stroke(rng, SLATE, 0.4, 0.7)} opacity="0.28"/>'
+        )
+
+    # pohon dari belakang ke depan
+    plan = [
+        (width * 0.08, 1.26, False),
+        (width * 0.23, 1.62, True),
+        (width * 0.39, 1.20, False),
+        (width * 0.54, 1.78, False),
+        (width * 0.70, 1.34, True),
+        (width * 0.86, 1.58, False),
+        (width * 0.97, 1.04, False),
+    ]
+    for x, sc, accent in plan:
+        body += mangrove(rng, x, ground, sc, accent=accent, leaves=3)
+
+    # rumput pesisir pendek
+    for _ in range(30):
+        gx = rng.uniform(12, width - 12)
+        gh = rng.uniform(6, 15)
+        body.append(
+            f'<path d="M {gx:.1f} {ground:.1f} q {rng.uniform(-3, 3):.1f} {-gh / 2:.1f} '
+            f'{rng.uniform(-5, 5):.1f} {-gh:.1f}" fill="none" {stroke(rng, GREEN, 0.5, 0.9)} opacity="0.45"/>'
+        )
+
+    body += birds(rng, width * 0.44, 52, 1.0)
+    body += birds(rng, width * 0.72, 38, 0.8)
+
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+            f'viewBox="0 0 {width} {height}">\n' + "\n".join(body) + "\n</svg>\n")
+
+
 def frame(width=1200, height=300):
     """Garis tepi bergaya buku sketsa: garis ganda tipis + sudut kecil."""
     rng = random.Random(5)
@@ -169,8 +230,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--fence", action="store_true")
     ap.add_argument("--frame", action="store_true")
+    ap.add_argument("--grove", action="store_true")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    svg = frame() if a.frame else fence()
+    svg = grove() if a.grove else (frame() if a.frame else fence())
     open(a.out, "w").write(svg)
     print("wrote", a.out)

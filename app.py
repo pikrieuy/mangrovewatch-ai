@@ -30,7 +30,7 @@ def _b64(path):
         return base64.b64encode(f.read()).decode("ascii")
 
 
-MOTIF_BAND_B64 = _b64(os.path.join(BASE_DIR, "docs", "motif_fence.png"))
+GROVE_B64 = _b64(os.path.join(BASE_DIR, "docs", "motif_grove.png"))
 
 # Palette & styling. Netral hijau-slate, tanpa aksen warna pada kartu.
 st.markdown(
@@ -83,23 +83,18 @@ st.markdown(
     }}
     .mw-chip-solid {{ background: var(--deep); border-color: var(--deep); color: #fff; }}
 
-    /* hero figure: pita motif sebagai "foto" */
+    /* hero illustration: tanpa kotak, hanya gugusan mangrove */
     .mw-figure {{
-        border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
-        background: var(--paper) url("data:image/png;base64,{MOTIF_BAND_B64}") no-repeat center bottom;
-        background-size: 118% auto; min-height: 268px; position: relative;
+        background: transparent url("data:image/png;base64,{GROVE_B64}") no-repeat center bottom;
+        background-size: 100% auto;
+        min-height: 250px;
+        display: flex; align-items: flex-end; justify-content: flex-end;
+        padding: 0 0.2rem 0.4rem 0;
+        border: 0; border-radius: 0;
     }}
-    .mw-figure::before {{
-        content: "MangroveWatch · korpus berita mangrove Indonesia";
-        position: absolute; top: 14px; left: 16px;
+    .mw-source {{
         font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em;
-    }}
-    .mw-figure::after {{
-        content: "Antara News · Detik.com";
-        position: absolute; top: 12px; right: 16px;
-        font-size: 0.72rem; color: var(--body);
-        background: rgba(255,255,255,0.9); border: 1px solid var(--line-soft);
-        padding: 0.15rem 0.5rem; border-radius: 999px;
+        background: rgba(248, 250, 252, 0.9); padding: 0.12rem 0.45rem; border-radius: 999px;
     }}
 
     /* ---------- section shell ---------- */
@@ -272,7 +267,10 @@ with hero_l:
         unsafe_allow_html=True,
     )
 with hero_r:
-    st.markdown('<div class="mw-figure"></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="mw-figure"><span class="mw-source">Antara News · Detik.com</span></div>',
+        unsafe_allow_html=True,
+    )
 
 # ============================================================
 # FEATURE STRIP (3 item)
