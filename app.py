@@ -18,67 +18,179 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Motif mangrove (pager/kebun rapat) sebagai latar kartu judul
-_MOTIF_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "motif_fence.png")
-with open(_MOTIF_PATH, "rb") as _f:
-    MOTIF_BAND_B64 = base64.b64encode(_f.read()).decode("ascii")
-
-# Clean academic styling
-st.markdown(
-    f"""
-    <style>
-    .block-container {{ padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1200px; }}
-    .mw-header {{
-        background: #FFFFFF url("data:image/png;base64,{MOTIF_BAND_B64}") no-repeat center bottom;
-        background-size: 100% auto;
-        border: 1px solid #CBD5E1;
-        border-radius: 6px;
-        padding: 1.1rem 1.4rem 6.2rem 1.4rem;
-        margin-bottom: 1.1rem;
-        min-height: 230px;
-        position: relative;
-    }}
-    .mw-header::after {{
-        content: "";
-        position: absolute;
-        left: 14px; right: 14px; top: 10px; bottom: 10px;
-        border: 1px solid rgba(203, 213, 225, 0.55);
-        border-radius: 3px;
-        pointer-events: none;
-    }}
-    .mw-title {{ font-size: 1.65rem; font-weight: 700; color: #0F172A; margin: 0 0 0.25rem 0; }}
-    .mw-sub {{ font-size: 0.95rem; color: #475569; margin: 0 0 0.55rem 0; max-width: 78%; }}
-    .mw-meta {{ font-size: 0.82rem; color: #64748B; margin: 0; max-width: 82%; }}
-    .mw-footer {{
-        margin-top: 1.6rem;
-        padding-top: 0.6rem;
-        border-top: 1px solid #E2E8F0;
-        font-size: 0.78rem;
-        color: #64748B;
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-    }}
-    .mw-footer span.mw-leaf {{ color: #1B4332; }}
-    .kpi-card {{
-        background: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 6px;
-        padding: 0.9rem 1.1rem;
-    }}
-    .kpi-label {{ font-size: 0.8rem; color: #64748B; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }}
-    .kpi-val {{ font-size: 1.7rem; font-weight: 700; color: #0F172A; margin: 0.15rem 0; }}
-    .kpi-sub {{ font-size: 0.8rem; color: #475569; }}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "data", "labeled_news.csv")
 MODEL_PATH = os.path.join(BASE_DIR, "models", "mangrove_pipeline.pkl")
 METRICS_PATH = os.path.join(BASE_DIR, "models", "metrics.json")
 CM_PATH = os.path.join(BASE_DIR, "models", "confusion_matrix.png")
+
+
+def _b64(path):
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode("ascii")
+
+
+MOTIF_BAND_B64 = _b64(os.path.join(BASE_DIR, "docs", "motif_fence.png"))
+
+# Palette & styling. Netral hijau-slate, tanpa aksen warna pada kartu.
+st.markdown(
+    f"""
+    <style>
+    :root {{
+        --ink: #0F172A;
+        --body: #475569;
+        --muted: #64748B;
+        --line: #CBD5E1;
+        --line-soft: #E2E8F0;
+        --paper: #FFFFFF;
+        --ground: #F1F5F9;
+        --deep: #1B4332;
+        --gold: #D4A017;
+    }}
+    .block-container {{ padding-top: 1.1rem; padding-bottom: 2.4rem; max-width: 1180px; }}
+
+    /* ---------- top bar ---------- */
+    .mw-topbar {{
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 1rem; padding: 0.35rem 0.2rem 0.9rem 0.2rem;
+        border-bottom: 1px solid var(--line-soft); margin-bottom: 1.4rem;
+    }}
+    .mw-brand {{ font-weight: 700; font-size: 1.02rem; color: var(--ink); letter-spacing: -0.01em; }}
+    .mw-brand span.mw-mark {{ color: var(--deep); }}
+    .mw-nav {{ display: flex; gap: 1.5rem; font-size: 0.86rem; color: var(--body); }}
+    .mw-nav span {{ white-space: nowrap; }}
+    .mw-pill {{
+        background: var(--ink); color: #fff; border-radius: 999px;
+        padding: 0.42rem 1rem; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+    }}
+
+    /* ---------- hero ---------- */
+    .mw-hero {{ padding: 0.4rem 0 1.5rem 0; }}
+    .mw-eyebrow {{
+        font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--muted); font-weight: 600; margin-bottom: 0.7rem;
+    }}
+    .mw-h1 {{
+        font-size: 2.6rem; line-height: 1.13; font-weight: 700; color: var(--ink);
+        letter-spacing: -0.025em; margin: 0 0 1rem 0;
+    }}
+    .mw-h1 em {{ font-style: normal; color: var(--deep); }}
+    .mw-lede {{ font-size: 1rem; line-height: 1.65; color: var(--body); margin: 0 0 1.1rem 0; }}
+    .mw-chips {{ display: flex; flex-wrap: wrap; gap: 0.5rem; }}
+    .mw-chip {{
+        border: 1px solid var(--line); border-radius: 999px; padding: 0.3rem 0.8rem;
+        font-size: 0.76rem; color: var(--body); background: var(--paper);
+    }}
+    .mw-chip-solid {{ background: var(--deep); border-color: var(--deep); color: #fff; }}
+
+    /* hero figure: pita motif sebagai "foto" */
+    .mw-figure {{
+        border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+        background: var(--paper) url("data:image/png;base64,{MOTIF_BAND_B64}") no-repeat center bottom;
+        background-size: 118% auto; min-height: 268px; position: relative;
+    }}
+    .mw-figure::before {{
+        content: "MangroveWatch · korpus berita mangrove Indonesia";
+        position: absolute; top: 14px; left: 16px;
+        font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em;
+    }}
+    .mw-figure::after {{
+        content: "Antara News · Detik.com";
+        position: absolute; top: 12px; right: 16px;
+        font-size: 0.72rem; color: var(--body);
+        background: rgba(255,255,255,0.9); border: 1px solid var(--line-soft);
+        padding: 0.15rem 0.5rem; border-radius: 999px;
+    }}
+
+    /* ---------- section shell ---------- */
+    .mw-section {{ padding: 1.5rem 0 0.4rem 0; }}
+    .mw-sec-head {{
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 1rem; margin-bottom: 0.9rem;
+    }}
+    .mw-sec-title {{ font-size: 1.32rem; font-weight: 700; color: var(--ink); letter-spacing: -0.015em; margin: 0; }}
+    .mw-sec-note {{ font-size: 0.8rem; color: var(--muted); margin: 0; }}
+    .mw-eyebrow-sm {{ font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }}
+
+    /* ---------- feature strip ---------- */
+    .mw-feature {{
+        display: flex; gap: 0.7rem; align-items: flex-start;
+        padding: 0.9rem 1rem; background: var(--paper);
+        border: 1px solid var(--line-soft); border-radius: 12px; height: 100%;
+    }}
+    .mw-feature .dot {{
+        width: 30px; height: 30px; border-radius: 50%; flex: 0 0 30px;
+        border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+        font-size: 0.72rem; color: var(--deep); font-weight: 700;
+    }}
+    .mw-feature b {{ display: block; font-size: 0.86rem; color: var(--ink); }}
+    .mw-feature small {{ font-size: 0.76rem; color: var(--muted); }}
+
+    /* ---------- KPI cards ---------- */
+    .kpi-card {{
+        background: var(--paper); border: 1px solid var(--line-soft); border-radius: 12px;
+        padding: 1rem 1.1rem; height: 100%;
+    }}
+    .kpi-label {{ font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }}
+    .kpi-val {{ font-size: 1.95rem; font-weight: 700; color: var(--ink); margin: 0.22rem 0 0.1rem 0; line-height: 1.15; }}
+    .kpi-sub {{ font-size: 0.78rem; color: var(--body); line-height: 1.45; }}
+
+    /* ---------- steps ---------- */
+    .mw-step {{ display: flex; gap: 0.85rem; padding: 0.8rem 0; border-top: 1px solid var(--line-soft); }}
+    .mw-step:first-of-type {{ border-top: 0; }}
+    .mw-step .num {{
+        font-size: 0.72rem; font-weight: 700; color: var(--deep);
+        border: 1px solid var(--line); border-radius: 999px;
+        width: 26px; height: 26px; flex: 0 0 26px;
+        display: flex; align-items: center; justify-content: center;
+    }}
+    .mw-step b {{ font-size: 0.88rem; color: var(--ink); display: block; margin-bottom: 0.1rem; }}
+    .mw-step p {{ font-size: 0.79rem; color: var(--muted); margin: 0; line-height: 1.55; }}
+
+    /* ---------- testimonial-like quote ---------- */
+    .mw-quote {{
+        background: var(--paper); border: 1px solid var(--line-soft); border-radius: 16px;
+        padding: 1.3rem 1.4rem; height: 100%;
+    }}
+    .mw-quote .stars {{ color: var(--gold); font-size: 0.85rem; letter-spacing: 0.12em; }}
+    .mw-quote p {{ font-size: 0.92rem; color: var(--ink); line-height: 1.6; margin: 0.6rem 0 0.8rem 0; }}
+    .mw-quote small {{ font-size: 0.76rem; color: var(--muted); }}
+
+    /* ---------- stats band ---------- */
+    .mw-stat {{ border-top: 1px solid var(--line-soft); padding-top: 0.7rem; margin-bottom: 1rem; }}
+    .mw-stat b {{ display: block; font-size: 1.55rem; color: var(--ink); letter-spacing: -0.02em; line-height: 1.2; }}
+    .mw-stat small {{ font-size: 0.76rem; color: var(--muted); }}
+
+    /* ---------- service-like dark card ---------- */
+    .mw-svc-dark {{
+        background: var(--ink); color: #fff; border-radius: 16px; padding: 1.2rem 1.3rem; height: 100%;
+    }}
+    .mw-svc-dark .n {{ font-size: 0.72rem; color: #94A3B8; letter-spacing: 0.1em; }}
+    .mw-svc-dark b {{ display: block; font-size: 1.02rem; margin: 0.3rem 0 0.5rem 0; }}
+    .mw-svc-dark p {{ font-size: 0.8rem; color: #CBD5E1; line-height: 1.6; margin: 0; }}
+    .mw-svc {{
+        background: var(--paper); border: 1px solid var(--line-soft);
+        border-radius: 16px; padding: 1.2rem 1.3rem; height: 100%;
+    }}
+    .mw-svc .n {{ font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; }}
+    .mw-svc b {{ display: block; font-size: 1.02rem; margin: 0.3rem 0 0.5rem 0; color: var(--ink); }}
+    .mw-svc p {{ font-size: 0.8rem; color: var(--muted); line-height: 1.6; margin: 0; }}
+
+    /* ---------- footer ---------- */
+    .mw-footer {{
+        margin-top: 2.2rem; padding-top: 0.8rem; border-top: 1px solid var(--line-soft);
+        font-size: 0.78rem; color: var(--muted);
+        display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }}
+    .mw-footer span.mw-leaf {{ color: var(--deep); }}
+
+    /* Streamlit widget polish */
+    div[data-testid="stTabs"] button[role="tab"] {{ font-size: 0.86rem; }}
+    div[data-testid="stDataFrame"] {{ border: 1px solid var(--line-soft); border-radius: 10px; }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 @st.cache_resource
@@ -98,6 +210,11 @@ def load_data():
     return pd.read_csv(DATA_PATH)
 
 
+def pct(x, digits=1):
+    """Format angka desimal dengan koma, sesuai konvensi Indonesia."""
+    return f"{x:.{digits}f}".replace(".", ",")
+
+
 def preprocess(text, stemmer, stopwords):
     text = str(text).lower()
     text = re.sub(r"http\S+|www\S+", " ", text)
@@ -109,57 +226,116 @@ def preprocess(text, stemmer, stopwords):
 model, metrics, stemmer, stopwords = load_assets()
 df = load_data()
 
-# Header Card
-st.markdown(
-    """
-    <div class="mw-header">
-        <div class="mw-title">MangroveWatch Indonesia</div>
-        <div class="mw-sub">Sistem Pemantauan dan Klasifikasi Berita Ekosistem Mangrove Berbasis Supervised NLP (TF-IDF + Linear SVM)</div>
-        <div class="mw-meta">COMP6468031 Artificial Intelligence &nbsp;|&nbsp; Tim: Alexandra Anindita Purnadi (Ketua), Muhamad Khanza Agaswidad, Keisha Calluella Wahyudi &nbsp;|&nbsp; Sumber: Antara News &amp; Detik.com</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-# KPI Row
 total_cur = metrics["total_curated"]
 n_threat = metrics["class_distribution"]["Ancaman (1)"]
 n_restor = metrics["class_distribution"]["Restorasi (0)"]
 pct_threat = (n_threat / total_cur) * 100
 pct_restor = (n_restor / total_cur) * 100
 
-c1, c2, c3, c4 = st.columns(4)
+# ============================================================
+# TOP BAR
+# ============================================================
+st.markdown(
+    """
+    <div class="mw-topbar">
+        <div class="mw-brand">Mangrove<span class="mw-mark">Watch</span></div>
+        <div class="mw-nav">
+            <span>Ringkasan</span><span>Model AI</span><span>Feed Berita</span><span>Uji Prediksi</span>
+        </div>
+        <div class="mw-pill">Dashboard Live</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ============================================================
+# HERO (split: teks kiri, figur kanan)
+# ============================================================
+hero_l, hero_r = st.columns([1.05, 1], gap="large")
+with hero_l:
+    st.markdown(
+        f"""
+        <div class="mw-hero">
+            <div class="mw-eyebrow">COMP6468031 · Artificial Intelligence · AoL</div>
+            <div class="mw-h1">Pantau berita mangrove Indonesia, <em>klasifikasikan</em> dengan mudah.</div>
+            <p class="mw-lede">MangroveWatch mengumpulkan berita ekosistem mangrove dari Antara News dan
+            Detik.com, lalu mengklasifikasikannya menjadi isu ancaman atau restorasi memakai
+            TF-IDF dan Linear SVM.</p>
+            <div class="mw-chips">
+                <span class="mw-chip mw-chip-solid">{total_cur} artikel terkurasi</span>
+                <span class="mw-chip">TF-IDF unigram + bigram</span>
+                <span class="mw-chip">Linear SVM</span>
+                <span class="mw-chip">Streamlit</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with hero_r:
+    st.markdown('<div class="mw-figure"></div>', unsafe_allow_html=True)
+
+# ============================================================
+# FEATURE STRIP (3 item)
+# ============================================================
+f_l, f_m, f_r = st.columns(3, gap="small")
+with f_l:
+    st.markdown(
+        '<div class="mw-feature"><div class="dot">01</div><div><b>Data otomatis</b>'
+        "<small>Scraper dua portal berita</small></div></div>",
+        unsafe_allow_html=True,
+    )
+with f_m:
+    st.markdown(
+        '<div class="mw-feature"><div class="dot">02</div><div><b>NLP Bahasa Indonesia</b>'
+        "<small>PySastrawi + TF-IDF</small></div></div>",
+        unsafe_allow_html=True,
+    )
+with f_r:
+    st.markdown(
+        '<div class="mw-feature"><div class="dot">03</div><div><b>Dashboard interaktif</b>'
+        "<small>Peta, evaluasi, uji prediksi</small></div></div>",
+        unsafe_allow_html=True,
+    )
+
+# ============================================================
+# KPI ROW
+# ============================================================
+st.markdown('<div class="mw-section"></div>', unsafe_allow_html=True)
+c1, c2, c3, c4 = st.columns(4, gap="small")
 with c1:
     st.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Korpus Berita Terkurasi</div>'
+        f'<div class="kpi-card"><div class="kpi-label">Korpus terkurasi</div>'
         f'<div class="kpi-val">{total_cur}</div>'
-        f'<div class="kpi-sub">Dari {metrics["total_raw_scraped"]} artikel dirayapi</div></div>',
+        f'<div class="kpi-sub">Dari {metrics["total_raw_scraped"]} artikel yang dirayapi</div></div>',
         unsafe_allow_html=True,
     )
 with c2:
     st.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Isu Ancaman / Degradasi</div>'
+        f'<div class="kpi-card"><div class="kpi-label">Ancaman / degradasi</div>'
         f'<div class="kpi-val">{n_threat}</div>'
-        f'<div class="kpi-sub">{pct_threat:.1f}% dari total korpus</div></div>',
+        f'<div class="kpi-sub">{pct(pct_threat)}% dari total korpus</div></div>',
         unsafe_allow_html=True,
     )
 with c3:
     st.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Isu Restorasi / Pemulihan</div>'
+        f'<div class="kpi-card"><div class="kpi-label">Restorasi / pemulihan</div>'
         f'<div class="kpi-val">{n_restor}</div>'
-        f'<div class="kpi-sub">{pct_restor:.1f}% dari total korpus</div></div>',
+        f'<div class="kpi-sub">{pct(pct_restor)}% dari total korpus</div></div>',
         unsafe_allow_html=True,
     )
 with c4:
     st.markdown(
-        f'<div class="kpi-card"><div class="kpi-label">Akurasi Uji (Linear SVM)</div>'
-        f'<div class="kpi-val">{metrics["svm"]["accuracy"]}%</div>'
-        f'<div class="kpi-sub">5-Fold CV: {metrics["cv_5fold_accuracy"]}% (Target &ge; 85%)</div></div>',
+        f'<div class="kpi-card"><div class="kpi-label">Akurasi uji (Linear SVM)</div>'
+        f'<div class="kpi-val">{pct(metrics["svm"]["accuracy"], 2)}%</div>'
+        f'<div class="kpi-sub">5-Fold CV {pct(metrics["cv_5fold_accuracy"], 2)}%</div></div>',
         unsafe_allow_html=True,
     )
 
 st.write("")
 
+# ============================================================
+# MAIN PANEL: tabs
+# ============================================================
 tab1, tab2, tab3, tab4 = st.tabs([
     "Ringkasan & Sebaran Wilayah",
     "Evaluasi & Metrik Model AI",
@@ -168,7 +344,7 @@ tab1, tab2, tab3, tab4 = st.tabs([
 ])
 
 with tab1:
-    col_l, col_r = st.columns([1.35, 1])
+    col_l, col_r = st.columns([1.35, 1], gap="large")
     with col_l:
         st.subheader("Sebaran Wilayah yang Disebut dalam Berita")
         st.caption("Pin menunjukkan perkiraan pusat wilayah yang disebut di berita, bukan koordinat hutan mangrove yang terverifikasi. Kepulauan Seribu dipisah dari Jakarta karena berada di lepas pantai. Pilih pin untuk melihat berita terkait.")
@@ -270,7 +446,7 @@ with tab1:
             .encode(
                 y=alt.Y("region_display:N", sort=alt.SortField(field="selected_order", order="ascending"), title=None, axis=alt.Axis(labelLimit=105, labelFontSize=11)),
                 x=alt.X("jumlah:Q", title="Artikel", axis=alt.Axis(labelFontSize=10, tickCount=4)),
-                color=alt.Color("label_name:N", title="Kategori", scale=alt.Scale(domain=["Ancaman / Degradasi", "Restorasi / Pemulihan"], range=["#DC2626", "#15803D"]), legend=alt.Legend(orient="bottom", direction="horizontal", columns=1, labelLimit=130, title=None, labelFontSize=10)),
+                color=alt.Color("label_name:N", title="Kategori", scale=alt.Scale(domain=["Ancaman / Degradasi", "Restorasi / Pemulihan"], range=["#DC2626", "#15803D"]), legend=alt.Legend(orient="bottom", direction="horizontal", columns=1, labelLimit=130, title=None, labelFontSize=10, offset=2, padding=0)),
                 opacity=alt.condition(alt.datum.region == active_region, alt.value(1), alt.value(0.35)) if active_region else alt.value(1),
                 tooltip=["region", "label_name", "jumlah"],
             ).properties(width="container", height=max(230, min(390, 30 * chart_data["region"].nunique())), padding={"left": 0, "right": 4, "top": 4, "bottom": 8})
@@ -321,7 +497,7 @@ with tab1:
 
 with tab2:
     st.subheader("Perbandingan Performa: Linear SVM vs Multinomial Naive Bayes")
-    c_m1, c_m2 = st.columns([1.2, 1])
+    c_m1, c_m2 = st.columns([1.2, 1], gap="large")
     with c_m1:
         eval_df = pd.DataFrame([
             {
@@ -365,9 +541,9 @@ with tab2:
         if os.path.exists(CM_PATH):
             st.image(CM_PATH, width=360)
         st.info(
-            "Linear SVM dipilih sebagai model produksi karena mencapai **Accuracy 98,39%** "
-            "(5-Fold CV **89,62%**) dan **Recall 100%** pada kelas Ancaman, sehingga tidak ada berita "
-            "kerusakan pesisir yang terlewat pada data uji.\n\n"
+            f"Linear SVM dipilih sebagai model produksi karena mencapai **Accuracy {metrics['svm']['accuracy']}%** "
+            f"(5-Fold CV **{metrics['cv_5fold_accuracy']}%**) dan **Recall {metrics['svm']['recall_threat']}%** pada kelas Ancaman, "
+            "sehingga tidak ada berita kerusakan pesisir yang terlewat pada data uji.\n\n"
             "**Catatan metodologis:** label dataset dibuat otomatis dari aturan kata kunci, bukan anotasi "
             "manusia. Angka ini mengukur kesesuaian model dengan aturan tersebut. Pada 10 pembagian data "
             "acak, akurasi berkisar 87,1%–98,4% (rata-rata 92,9%), dan validasi berkelompok 91,9%."
@@ -375,7 +551,7 @@ with tab2:
 
 with tab3:
     st.subheader("Daftar Artikel Berita Terklasifikasi")
-    f1, f2, f3 = st.columns(3)
+    f1, f2, f3 = st.columns(3, gap="small")
     with f1:
         kat = st.selectbox("Filter Kategori", ["Semua", "Ancaman / Degradasi", "Restorasi / Pemulihan"])
     with f2:
@@ -408,13 +584,13 @@ with tab3:
             "portal": "Portal",
             "region": "Wilayah (perkiraan)",
             "region_source": "Sumber Wilayah",
-            "label_name": "Klasifikasi AI",
+            "label_name": "Kategori (aturan kata kunci)",
             "title": "Judul Berita",
             "url": "Tautan Sumber",
         }
     )
     st.dataframe(
-        view_df.rename(columns={"Klasifikasi AI": "Kategori (aturan kata kunci)"}),
+        view_df,
         use_container_width=True,
         hide_index=True,
         height=420,
@@ -423,7 +599,7 @@ with tab3:
 
 with tab4:
     st.subheader("Uji Klasifikasi Teks Berita Baru (Live Inference)")
-    col_ex1, col_ex2, col_ex3 = st.columns(3)
+    col_ex1, col_ex2, col_ex3 = st.columns(3, gap="small")
     sample_threat = (
         "Penebangan Liar dan Limbah Tambak Rusak Ratusan Hektare Hutan Mangrove Pesisir. "
         "Warga melaporkan aktivitas pembabatan bakau secara ilegal untuk pembukaan lahan tambak udang "
@@ -468,7 +644,6 @@ with tab4:
             b1.progress(int(round(p_threat)), text=f"Probabilitas Ancaman: {p_threat:.1f}%")
             b2.progress(int(round(p_restor)), text=f"Probabilitas Restorasi: {p_restor:.1f}%")
 
-            # Show matched TF-IDF n-grams present in input
             vec = model.named_steps["tfidf"]
             X_vec = vec.transform([cleaned])
             feat_names = np.array(vec.get_feature_names_out())
@@ -484,12 +659,114 @@ with tab4:
             with st.expander("Lihat Hasil Preprocessing & Stemming PySastrawi"):
                 st.code(cleaned, language="text")
 
-# Footer halaman
+# ============================================================
+# GUIDE SECTION (4 langkah)
+# ============================================================
+st.markdown('<div class="mw-section"></div>', unsafe_allow_html=True)
+guide_l, guide_r = st.columns([1, 1.25], gap="large")
+with guide_l:
+    st.markdown(
+        """
+        <div style="padding-top:0.1rem;">
+            <div class="mw-eyebrow-sm">Alur kerja</div>
+            <div class="mw-h1" style="font-size:1.9rem;margin:0.45rem 0 0 0;">Panduan singkat<br>untuk pertama kali.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with guide_r:
+    st.markdown(
+        """
+        <div class="mw-step"><div class="num">1</div><div><b>Kumpulkan berita</b>
+        <p>Scraper mengambil judul, ringkasan, tanggal, dan tautan dari Antara News dan Detik.com, lalu menyaring duplikat dan artikel di luar topik mangrove.</p></div></div>
+        <div class="mw-step"><div class="num">2</div><div><b>Bersihkan teks</b>
+        <p>Huruf dikecilkan, angka dan tanda baca dibuang, stopword Bahasa Indonesia dihapus, lalu tiap kata di-stem dengan PySastrawi.</p></div></div>
+        <div class="mw-step"><div class="num">3</div><div><b>Latih model</b>
+        <p>Teks diubah jadi vektor TF-IDF unigram dan bigram, lalu Linear SVM dilatih dengan pencarian hyperparameter dan validasi silang berlapis.</p></div></div>
+        <div class="mw-step"><div class="num">4</div><div><b>Baca hasilnya</b>
+        <p>Gunakan tab Evaluasi untuk melihat metrik, tab Feed untuk menelusuri artikel, dan tab Uji Prediksi untuk mencoba teks berita baru.</p></div></div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+# ============================================================
+# STATS + QUOTE (testimonial-like)
+# ============================================================
+st.markdown('<div class="mw-section"></div>', unsafe_allow_html=True)
+st_l, st_m, st_r = st.columns([1, 0.9, 1.35], gap="large")
+with st_l:
+    st.markdown(
+        f"""
+        <div class="mw-stat"><b>{total_cur}</b><small>artikel terkurasi dari {metrics["total_raw_scraped"]} hasil scraping</small></div>
+        <div class="mw-stat"><b>{metrics["svm"]["accuracy"]}%</b><small>akurasi uji Linear SVM pada 62 artikel</small></div>
+        <div class="mw-stat"><b>{metrics["cv_5fold_accuracy"]}%</b><small>rata-rata 5-Fold Cross Validation</small></div>
+        """,
+        unsafe_allow_html=True,
+    )
+with st_m:
+    st.markdown(
+        """
+        <div class="mw-quote">
+            <div class="stars">★★★★★</div>
+            <p>“Recall 100% pada kelas ancaman berarti tidak ada berita kerusakan pesisir yang terlewat pada data uji.”</p>
+            <small>Catatan evaluasi · Linear SVM</small>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with st_r:
+    st.markdown(
+        """
+        <div style="padding-top:0.2rem;">
+            <div class="mw-sec-title" style="font-size:1.15rem;">Dari berita mentah menjadi sinyal yang bisa dibaca.</div>
+            <p style="font-size:0.84rem;color:#64748B;line-height:1.65;margin-top:0.5rem;">
+            Setiap artikel melewati satu pipeline yang sama: pengambilan, pembersihan,
+            pelabelan otomatis, vektorisasi, dan klasifikasi. Karena itu angka di dashboard
+            selalu bisa dilacak kembali ke teks aslinya lewat tautan sumber.
+            </p>
+            <p style="font-size:0.84rem;color:#64748B;line-height:1.65;">
+            Dashboard ini dibuat untuk membaca pola: wilayah mana yang sering diberitakan,
+            isu apa yang dominan, dan seberapa yakin model pada teks baru.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+# ============================================================
+# SERVICES-LIKE BLOCK (3 kartu, satu gelap)
+# ============================================================
+st.markdown('<div class="mw-section"></div>', unsafe_allow_html=True)
+st.markdown('<div class="mw-eyebrow-sm" style="margin-bottom:0.6rem;">Isi aplikasi</div>', unsafe_allow_html=True)
+sv1, sv2, sv3 = st.columns(3, gap="small")
+with sv1:
+    st.markdown(
+        '<div class="mw-svc-dark"><div class="n">01</div><b>Ringkasan & peta</b>'
+        "<p>Sebaran wilayah yang disebut berita, distribusi portal sumber, dan sorotan isu ancaman terbaru.</p></div>",
+        unsafe_allow_html=True,
+    )
+with sv2:
+    st.markdown(
+        '<div class="mw-svc"><div class="n">02</div><b>Evaluasi model</b>'
+        "<p>Perbandingan SVM dengan baseline Naive Bayes, confusion matrix, dan catatan keterbatasan.</p></div>",
+        unsafe_allow_html=True,
+    )
+with sv3:
+    st.markdown(
+        '<div class="mw-svc"><div class="n">03</div><b>Feed & uji prediksi</b>'
+        "<p>Penelusuran seluruh artikel dengan filter, plus uji klasifikasi teks berita baru secara langsung.</p></div>",
+        unsafe_allow_html=True,
+    )
+
+# ============================================================
+# FOOTER
+# ============================================================
 st.markdown(
     """
     <div class="mw-footer">
         <span><span class="mw-leaf">MangroveWatch Indonesia</span> · AoL Artificial Intelligence · BINUS University</span>
         <span>Sumber berita: Antara News &amp; Detik.com · Label otomatis berbasis aturan kata kunci</span>
+        <span>Alexandra Anindita Purnadi · Muhamad Khanza Agaswidad · Keisha Calluella Wahyudi</span>
     </div>
     """,
     unsafe_allow_html=True,
