@@ -204,7 +204,7 @@ with tab1:
                 objs = selected.selection.objects.get("regional-markers", [])
                 if objs:
                     clicked = objs[0].get("region")
-                    if clicked in region_options:
+                    if clicked in region_options and clicked != st.session_state.get("map_region"):
                         st.session_state["map_region"] = clicked
                         st.rerun()
             except (AttributeError, TypeError):
@@ -220,23 +220,30 @@ with tab1:
         reg_grouped = reg_df.groupby(["region", "label_name"]).size().reset_index(name="jumlah")
         chart_data = reg_grouped.copy()
         if active_region:
+            top_region_names = reg_df["region"].value_counts().head(7).index.tolist()
+            visible_regions = list(dict.fromkeys([active_region] + top_region_names))
+            chart_data = chart_data[chart_data["region"].isin(visible_regions)].copy()
             chart_data["selected_order"] = (chart_data["region"] != active_region).astype(int)
             chart_data = chart_data.sort_values(["selected_order", "jumlah"], ascending=[True, False])
+            chart_data["region_display"] = chart_data["region"].replace({"Nasional / Lainnya": "Nasional"})
         else:
+            chart_data["region_display"] = chart_data["region"].replace({"Nasional / Lainnya": "Nasional"})
+        if not active_region:
             top_regs = reg_df["region"].value_counts().head(10).index.tolist()
-            chart_data = chart_data[chart_data["region"].isin(top_regs)]
+            chart_data = chart_data[chart_data["region"].isin(top_regs)].copy()
             chart_data["selected_order"] = 0
+            chart_data["region_display"] = chart_data["region"]
             chart_data = chart_data.sort_values("jumlah", ascending=False)
         chart_reg = (
             alt.Chart(chart_data)
             .mark_bar(cornerRadiusEnd=3)
             .encode(
-                y=alt.Y("region:N", sort=alt.SortField(field="selected_order", order="ascending"), title="Wilayah / Provinsi"),
-                x=alt.X("jumlah:Q", title="Jumlah Artikel"),
-                color=alt.Color("label_name:N", title="Kategori Isu", scale=alt.Scale(domain=["Ancaman / Degradasi", "Restorasi / Pemulihan"], range=["#DC2626", "#15803D"])),
-                opacity=alt.condition(alt.datum.region == active_region, alt.value(1), alt.value(0.5)) if active_region else alt.value(1),
+                y=alt.Y("region_display:N", sort=alt.SortField(field="selected_order", order="ascending"), title=None, axis=alt.Axis(labelLimit=105, labelFontSize=11)),
+                x=alt.X("jumlah:Q", title="Artikel", axis=alt.Axis(labelFontSize=10, tickCount=4)),
+                color=alt.Color("label_name:N", title="Kategori", scale=alt.Scale(domain=["Ancaman / Degradasi", "Restorasi / Pemulihan"], range=["#DC2626", "#15803D"]), legend=alt.Legend(orient="bottom", direction="horizontal", columns=1, labelLimit=130, title=None, labelFontSize=10)),
+                opacity=alt.condition(alt.datum.region == active_region, alt.value(1), alt.value(0.35)) if active_region else alt.value(1),
                 tooltip=["region", "label_name", "jumlah"],
-            ).properties(height=max(260, min(520, 28 * chart_data["region"].nunique())))
+            ).properties(width="container", height=max(230, min(390, 30 * chart_data["region"].nunique())), padding={"left": 0, "right": 4, "top": 4, "bottom": 8})
         )
 
         if active_region:
