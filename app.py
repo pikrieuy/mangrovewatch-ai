@@ -172,65 +172,88 @@ with tab1:
         map_data = df[df["region"].isin(region_coords)].groupby("region").size().reset_index(name="artikel")
         map_data["lat"] = map_data["region"].map(lambda x: region_coords[x][0])
         map_data["lon"] = map_data["region"].map(lambda x: region_coords[x][1])
+        active_region = None
         if not map_data.empty:
-            layer = pdk.Layer(
-                "ScatterplotLayer", data=map_data, get_position="[lon, lat]",
-                get_radius="artikel * 1800 + 18000", radius_min_pixels=6, radius_max_pixels=30,
-                get_fill_color=[27, 67, 50, 175], get_line_color=[255, 255, 255, 220],
+            region_options = ["Pilih wilayah…"] + sorted(map_data["region"].tolist())
+            current_choice = st.session_state.get("map_region", "Pilih wilayah…")
+            if current_choice not in region_options:
+                current_choice = "Pilih wilayah…"
+            active_region = None if current_choice == "Pilih wilayah…" else current_choice
+            selected_rows = map_data[map_data["region"] == active_region]
+            base_layer = pdk.Layer(
+                "ScatterplotLayer", id="regional-markers", data=map_data,
+                get_position="[lon, lat]", get_radius="artikel * 1800 + 18000",
+                radius_min_pixels=6, radius_max_pixels=30,
+                get_fill_color=[27, 67, 50, 175], get_line_color=[255, 255, 255, 230],
                 line_width_min_pixels=1, stroked=True, pickable=True, auto_highlight=True,
             )
+            layers = [base_layer]
+            if not selected_rows.empty:
+                halo = pdk.Layer(
+                    "ScatterplotLayer", id="selected-region-ring", data=selected_rows,
+                    get_position="[lon, lat]", get_radius="artikel * 1800 + 39000",
+                    radius_min_pixels=13, radius_max_pixels=38,
+                    get_fill_color=[255, 255, 255, 0], get_line_color=[212, 160, 23, 255],
+                    line_width_min_pixels=4, stroked=True, pickable=False,
+                )
+                layers.insert(0, halo)
             view = pdk.ViewState(latitude=-2.4, longitude=117.5, zoom=3.2, min_zoom=2, max_zoom=9)
-            deck = pdk.Deck(layers=[layer], initial_view_state=view, tooltip={"text": "{region}\n{artikel} artikel\nKlik untuk melihat daftar berita"}, map_style="light")
+            deck = pdk.Deck(layers=layers, initial_view_state=view, tooltip={"text": "{region}\n{artikel} artikel\nKlik untuk melihat daftar berita"}, map_style="light")
             selected = st.pydeck_chart(deck, use_container_width=True, on_select="rerun", selection_mode="single-object")
-            picked = None
             try:
-                objs = selected.selection.objects.get("ScatterplotLayer", [])
+                objs = selected.selection.objects.get("regional-markers", [])
                 if objs:
-                    picked = objs[0].get("region")
+                    clicked = objs[0].get("region")
+                    if clicked in region_options:
+                        st.session_state["map_region"] = clicked
+                        st.rerun()
             except (AttributeError, TypeError):
-                picked = None
-            region_options = ["Pilih wilayah…"] + sorted(map_data["region"].tolist())
-            default_idx = region_options.index(picked) if picked in region_options else 0
-            chosen = st.selectbox("Atau pilih wilayah", region_options, index=default_idx, key="map_region")
-            active_region = picked or (chosen if chosen != "Pilih wilayah…" else None)
-            if active_region:
-                related = df[df["region"] == active_region]
+                pass
+            st.selectbox("Atau pilih wilayah", region_options, key="map_region")
+            active_region = st.session_state["map_region"]
+            if active_region == "Pilih wilayah…":
+                active_region = None
+        else:
+            st.info("Belum ada berita dengan wilayah yang dikenali.")
+
+        reg_df = df[df["region"] != "Nasional / Lainnya"]
+        reg_grouped = reg_df.groupby(["region", "label_name"]).size().reset_index(name="jumlah")
+        chart_data = reg_grouped.copy()
+        if active_region:
+            chart_data["selected_order"] = (chart_data["region"] != active_region).astype(int)
+            chart_data = chart_data.sort_values(["selected_order", "jumlah"], ascending=[True, False])
+        else:
+            top_regs = reg_df["region"].value_counts().head(10).index.tolist()
+            chart_data = chart_data[chart_data["region"].isin(top_regs)]
+            chart_data["selected_order"] = 0
+            chart_data = chart_data.sort_values("jumlah", ascending=False)
+        chart_reg = (
+            alt.Chart(chart_data)
+            .mark_bar(cornerRadiusEnd=3)
+            .encode(
+                y=alt.Y("region:N", sort=alt.SortField(field="selected_order", order="ascending"), title="Wilayah / Provinsi"),
+                x=alt.X("jumlah:Q", title="Jumlah Artikel"),
+                color=alt.Color("label_name:N", title="Kategori Isu", scale=alt.Scale(domain=["Ancaman / Degradasi", "Restorasi / Pemulihan"], range=["#DC2626", "#15803D"])),
+                opacity=alt.condition(alt.datum.region == active_region, alt.value(1), alt.value(0.5)) if active_region else alt.value(1),
+                tooltip=["region", "label_name", "jumlah"],
+            ).properties(height=max(260, min(520, 28 * chart_data["region"].nunique())))
+        )
+
+        if active_region:
+            related = df[df["region"] == active_region]
+            article_col, chart_col = st.columns([1.2, 1])
+            with article_col:
                 st.markdown(f"**{active_region} — {len(related)} artikel terkait**")
                 for _, article in related.head(12).iterrows():
                     st.markdown(f"- [{article['title']}]({article['url']}) · {article['label_name']} · {article['portal']}")
                 if len(related) > 12:
-                    st.caption("Menampilkan 12 artikel pertama; gunakan tab Feed Berita untuk mencari seluruh artikel.")
+                    st.caption("Menampilkan 12 artikel pertama; tab Feed Berita memuat pencarian seluruh artikel.")
+            with chart_col:
+                st.markdown("**Jumlah artikel per wilayah**")
+                st.altair_chart(chart_reg, use_container_width=True)
         else:
-            st.info("Belum ada berita dengan wilayah yang dikenali.")
-        reg_df = df[df["region"] != "Nasional / Lainnya"]
-        st.caption("Grafik jumlah artikel per wilayah")
-        top_regs = reg_df["region"].value_counts().head(10).index.tolist()
-        reg_grouped = (
-            reg_df[reg_df["region"].isin(top_regs)]
-            .groupby(["region", "label_name"])
-            .size()
-            .reset_index(name="jumlah")
-        )
-        chart_reg = (
-            alt.Chart(reg_grouped)
-            .mark_bar(cornerRadiusEnd=3)
-            .encode(
-                y=alt.Y("region:N", sort="-x", title="Wilayah / Provinsi"),
-                x=alt.X("jumlah:Q", title="Jumlah Artikel"),
-                color=alt.Color(
-                    "label_name:N",
-                    title="Kategori Isu",
-                    scale=alt.Scale(
-                        domain=["Ancaman / Degradasi", "Restorasi / Pemulihan"],
-                        range=["#DC2626", "#15803D"],
-                    ),
-                ),
-                tooltip=["region", "label_name", "jumlah"],
-            )
-            .properties(height=340)
-        )
-        st.altair_chart(chart_reg, use_container_width=True)
-
+            st.markdown("**Jumlah artikel per wilayah**")
+            st.altair_chart(chart_reg, use_container_width=True)
     with col_r:
         st.subheader("Distribusi Portal Sumber")
         portal_df = df.groupby(["portal", "label_name"]).size().reset_index(name="jumlah")
