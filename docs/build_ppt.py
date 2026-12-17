@@ -329,7 +329,7 @@ bullets(s, 6.9, 2.4, 5.7, 4.0, [
     ("Masalah lama. ", "'Bali' dicek lebih dulu sehingga 'Balikpapan' salah masuk Bali (4 artikel)."),
     ("Perbaikan. ", "Nama wilayah terpanjang diperiksa lebih dulu dan dicocokkan sebagai kata utuh."),
     ("Prioritas sumber. ", "Judul/ringkasan didahulukan; badan teks hanya cadangan karena sering memuat dateline."),
-    ("Hasil. ", "Bali 29 artikel, Balikpapan 2, Jakarta 40 — lebih sesuai isi berita."),
+    ("Hasil. ", "Bali 29 artikel, Balikpapan 2, Jakarta 31, dan Kepulauan Seribu 11 (dipisah dari Jakarta karena berada di lepas pantai). Kolom region_source menandai bukti: 168 dari judul/ringkasan, 110 hanya badan teks."),
 ], size=13, gap=8)
 notes(s, "Ini contoh perbaikan berbasis bukti, bukan klaim.")
 

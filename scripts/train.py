@@ -39,9 +39,9 @@ REGIONS = [
     "Sulawesi Tenggara", "Sulawesi Barat", "Jawa Barat", "Jawa Tengah", "Jawa Timur", "Maluku Utara",
     "Papua Barat Daya", "Papua Barat", "Papua Tengah", "Papua Pegunungan", "Papua Selatan", "Papua",
     "Bangka Belitung", "Aceh", "Riau", "Jambi", "Bengkulu", "Lampung", "Banten", "Jakarta",
-    "Yogyakarta", "Bali", "Gorontalo", "Maluku", "NTB", "NTT", "Demak", "Bekasi", "Surabaya",
-    "Makassar", "Batam", "Bintan", "Tarakan", "Balikpapan", "Semarang", "Indramayu", "Karawang",
-    "Nusantara",
+    "Yogyakarta", "Bali", "Gorontalo", "Maluku", "NTB", "NTT", "Kepulauan Seribu", "Demak", "Bekasi",
+    "Surabaya", "Makassar", "Batam", "Bintan", "Tarakan", "Balikpapan", "Semarang", "Indramayu",
+    "Karawang", "Nusantara",
 ]
 # Nama panjang harus diperiksa lebih dulu agar 'Balikpapan' tidak terbaca sebagai 'Bali'.
 REGIONS = sorted(REGIONS, key=len, reverse=True)
@@ -99,12 +99,17 @@ def extract_region(text):
 
 def extract_region_priority(title, summary, text):
     """Utamakan wilayah yang disebut di judul/ringkasan; badan teks hanya cadangan,
-    karena badan teks sering memuat dateline kantor berita."""
-    for field in (f"{title} {summary}", text):
-        reg = extract_region(field)
-        if reg != "Nasional / Lainnya":
-            return reg
-    return "Nasional / Lainnya"
+    karena badan teks sering memuat dateline kantor berita.
+
+    Mengembalikan (wilayah, sumber) dengan sumber 'judul/ringkasan', 'badan teks',
+    atau 'tidak disebut' agar kekuatan bukti tiap baris transparan."""
+    reg = extract_region(f"{title} {summary}")
+    if reg != "Nasional / Lainnya":
+        return reg, "judul/ringkasan"
+    reg = extract_region(text)
+    if reg != "Nasional / Lainnya":
+        return reg, "badan teks"
+    return "Nasional / Lainnya", "tidak disebut"
 
 
 def assign_ground_truth(df):
@@ -124,7 +129,7 @@ def assign_ground_truth(df):
         r = row.to_dict()
         r["label"] = label
         r["label_name"] = "Ancaman / Degradasi" if label == 1 else "Restorasi / Pemulihan"
-        r["region"] = extract_region_priority(row["title"], row["summary"], row["text"])
+        r["region"], r["region_source"] = extract_region_priority(row["title"], row["summary"], row["text"])
         r["model_input"] = f"{row['title']} {row['title']} {row['summary']} {str(row['text'])[:900]}"
         rows.append(r)
     return pd.DataFrame(rows)

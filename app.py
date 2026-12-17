@@ -143,7 +143,7 @@ with tab1:
     col_l, col_r = st.columns([1.35, 1])
     with col_l:
         st.subheader("Sebaran Wilayah yang Disebut dalam Berita")
-        st.caption("Pin menunjukkan perkiraan pusat wilayah yang disebut di judul/ringkasan artikel (badan teks hanya cadangan), bukan koordinat hutan mangrove yang terverifikasi. Pilih pin untuk melihat berita terkait.")
+        st.caption("Pin menunjukkan perkiraan pusat wilayah yang disebut di berita, bukan koordinat hutan mangrove yang terverifikasi. Kepulauan Seribu dipisah dari Jakarta karena berada di lepas pantai. Pilih pin untuk melihat berita terkait.")
         region_coords = {
             "Aceh": (4.6951, 96.7494), "Sumatera Utara": (2.1154, 99.5451),
             "Sumatera Barat": (-0.7399, 100.8000), "Riau": (0.2933, 101.7068),
@@ -168,6 +168,8 @@ with tab1:
             "Surabaya": (-7.2575, 112.7521), "Semarang": (-6.9667, 110.4167),
             "Denpasar": (-8.6705, 115.2126), "Makassar": (-5.1477, 119.4327),
             "Pekanbaru": (0.5071, 101.4478), "Bandung": (-6.9175, 107.6191),
+            "Kepulauan Seribu": (-5.6124, 106.5735), "Demak": (-6.8915, 110.6383),
+            "Indramayu": (-6.3373, 108.3243), "Karawang": (-6.3017, 107.3057),
         }
         map_data = df[df["region"].isin(region_coords)].groupby("region").size().reset_index(name="artikel")
         map_data["lat"] = map_data["region"].map(lambda x: region_coords[x][0])
@@ -370,13 +372,14 @@ with tab3:
             lambda r: "Tidak diketahui" if r["date_status"] == "tidak diketahui" else r["date"], axis=1
         ))
     st.caption(f"Menampilkan {len(filtered)} dari {len(df)} artikel terkurasi. Kategori berasal dari aturan kata kunci (bukan anotasi manusia); tanggal 'Tidak diketahui' berarti tidak ditemukan di halaman sumber.")
-    view_df = filtered[["date", "portal", "region", "label_name", "title", "url"]].copy()
+    view_df = filtered[["date", "portal", "region", "region_source", "label_name", "title", "url"]].copy()
     view_df["date"] = view_df["date"].fillna("").astype(str).str.replace(r"^\s*$", "Tidak diketahui", regex=True)
     view_df = view_df.rename(
         columns={
             "date": "Tanggal",
             "portal": "Portal",
-            "region": "Wilayah",
+            "region": "Wilayah (perkiraan)",
+            "region_source": "Sumber Wilayah",
             "label_name": "Klasifikasi AI",
             "title": "Judul Berita",
             "url": "Tautan Sumber",
