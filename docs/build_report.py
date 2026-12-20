@@ -172,7 +172,7 @@ def shade(cell, hex_fill):
     tcPr.append(shd)
 
 
-def table(headers, rows, widths=None, font_size=10, align_center_cols=()):
+def table(headers, rows, widths=None, font_size=10.0, align_center_cols=()):
     t = doc.add_table(rows=1, cols=len(headers))
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -490,7 +490,8 @@ p(
     "Setiap artikel diperiksa judul dan ringkasannya terhadap dua daftar kata kunci, yaitu daftar ancaman "
     "(misalnya rusak, tebang, limbah, abrasi, tambak ilegal) dan daftar restorasi (misalnya tanam, rehabilitasi, "
     "lestari, konservasi). Kata kunci yang muncul pada judul diberi 2 poin, sedangkan yang hanya muncul pada "
-    "ringkasan diberi 1 poin, karena judul lebih menentukan topik."
+    "ringkasan diberi 1 poin, karena judul lebih menentukan topik. Daftar lengkap kedua kamus kata kunci "
+    "beserta seluruh istilahnya tercantum pada Lampiran 14.6."
 )
 p(
     "Skor ancaman dan skor restorasi dihitung terpisah. Kategori dengan skor tertinggi menjadi label. Artikel "
@@ -736,7 +737,7 @@ table(
     [
         ["Label otomatis, bukan anotasi manusia",
          "Tidak ada dataset berlabel dan anotasi manual butuh waktu besar",
-         "Anotasi manual sebagian data uji (mis. 100 artikel) sebagai gold standard."],
+         "Audit acak lebih dulu (klasifikasi sejumlah artikel, baca ulang, cek apakah labelnya masuk akal), lalu anotasi manual sebagian data uji sebagai gold standard."],
         ["Sumber hanya dua portal",
          "Portal ketiga tidak menghasilkan artikel mangrove yang valid",
          "Tambahkan sumber resmi (KLHK, Mongabay via jalur lain) dan berita daerah."],
@@ -775,7 +776,8 @@ p(
     "acak memberi gambaran yang lebih konservatif."
 )
 h2("Pengembangan Lanjutan")
-numbered("Anotasi manual sebagian data sebagai gold standard dan pengukuran akurasi sesungguhnya.", restart=True)
+numbered("Audit acak: klasifikasi sejumlah artikel, baca ulang isinya, dan periksa apakah label yang diberikan sudah sesuai.", restart=True)
+numbered("Anotasi manual sebagian data sebagai gold standard dan pengukuran akurasi sesungguhnya.")
 numbered("Menambah sumber berita, termasuk berita daerah dan sumber resmi pemerintah.")
 numbered("Melanjutkan ke model berbasis transformer (misalnya IndoBERT) dan membandingkannya dengan baseline ini.")
 numbered("Multi-label agar satu berita bisa mencatat ancaman sekaligus upaya restorasi.")
@@ -871,6 +873,34 @@ p(
     "numpy 2.5.5, streamlit 1.68.0, altair 6.4.0, pydeck 0.9.3, PySastrawi 1.2.1). Untuk mereproduksi: buat virtual "
     "environment, pasang requirements, jalankan scripts/train.py lalu scripts/evaluate_sensitivity.py, dan terakhir "
     "streamlit run app.py."
+)
+h2("14.6 Daftar Lengkap Kata Kunci Pelabelan")
+p(
+    "Dua kamus di bawah adalah daftar utuh yang dipakai scripts/train.py saat memberi label awal. Pencocokan "
+    "dilakukan pada judul dan ringkasan artikel; kemunculan di judul bernilai 2 poin dan di ringkasan 1 poin."
+)
+table(
+    ["Kelas", "Jumlah", "Daftar kata kunci"],
+    [
+        ["Ancaman / Degradasi (1)", "35",
+         "rusak, kerusakan, perusakan, penebangan, tebang, alih fungsi, limbah, tercemar, pencemaran, abrasi, "
+         "kritis, terancam, babat, dibabat, tambak ilegal, reklamasi, mati, kriminal, tersangka, pidana, gugat, "
+         "hancur, hilang, kebakaran, terbakar, sampah, ilegal, tumpahan minyak, tergerus, ancaman, dirusak, "
+         "eksploitasi, terkikis, korupsi, sengketa"],
+        ["Restorasi / Pemulihan (0)", "24",
+         "tanam, menanam, penanaman, restorasi, rehabilitasi, bibit, konservasi, lestari, pelestarian, "
+         "melestarikan, menjaga, jaga, hijaukan, penghijauan, reboisasi, pulih, pemulihan, selamatkan, "
+         "penyelamatan, edukasi, penghargaan, budidaya, pemberdayaan, hijau"],
+    ],
+    widths=[3.6, 1.2, 10.7],
+    font_size=8.5,
+    align_center_cols=(1,),
+)
+p(
+    "Aturan keputusan: skor ancaman dan skor restorasi dihitung terpisah, lalu kategori dengan skor tertinggi "
+    "menjadi label. Artikel dengan total skor kurang dari 2 atau skor kedua kategori seri dibuang agar korpus "
+    "tidak ambigu.",
+    size=9.5, italic=True, color=GRAY,
 )
 
 doc.save(OUT)
